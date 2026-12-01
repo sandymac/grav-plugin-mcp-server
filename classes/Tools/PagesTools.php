@@ -32,7 +32,7 @@ final class PagesTools
                             'parent' => ['type' => 'string', 'description' => 'Parent route, e.g. "/blog"'],
                             'children_of' => ['type' => 'string', 'description' => 'Get direct children of this route'],
                             'root' => ['type' => 'boolean', 'description' => 'Only return root-level pages'],
-                            'editable' => ['type' => 'string', 'enum' => ['true', 'create'], 'description' => '"true": only pages you may edit; "create": only pages you may add pages under. In a folder listing, a folder that fails the filter but leads to a page below that passes is kept, flagged ancestor_only. A convenience filter, not a permission check'],
+                            'editable' => ['anyOf' => [['type' => 'boolean'], ['type' => 'string', 'enum' => ['create']]], 'description' => 'true: only pages you may edit; "create": only pages you may add pages under. In a folder listing, a folder that fails the filter but leads to a page below that passes is kept, flagged ancestor_only. A convenience filter, not a permission check'],
                             'sort' => ['type' => 'string', 'enum' => ['date', 'title', 'slug', 'modified', 'order', 'default']],
                             'order' => ['type' => 'string', 'enum' => ['asc', 'desc']],
                             'page' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Default 1'],
