@@ -169,6 +169,7 @@ $skippedRoutes = [
     'PATCH /admin-next/preferences/user' => 'Admin Next preferences',
     'DELETE /admin-next/preferences/user' => 'Admin Next preferences',
     'PATCH /admin-next/preferences/site' => 'Admin Next preferences',
+    'DELETE /admin-next/preferences/site' => 'Admin Next preferences',
     'PATCH /admin-next/branding' => 'Admin Next branding',
     'POST /admin-next/branding/logo' => 'Admin Next branding (multipart)',
     'DELETE /admin-next/branding/logo' => 'Admin Next branding',

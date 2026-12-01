@@ -158,6 +158,32 @@ class ApiBridge
         ];
     }
 
+    /**
+     * A page record's Markdown body, `content`, renamed `markdown`, and the
+     * same for each page in its `children`, so every page body has one name.
+     *
+     * ChatGPT shows a tool result as `{}` when its JSON has a top-level key
+     * named `content` (openai/tunnel-client#91, found here by PR #40). Only
+     * page records put one there, so page tools pass this as fromResponse's
+     * transform rather than toolJson renaming every result. Key order is kept.
+     */
+    public static function pageRecord(mixed $data): mixed
+    {
+        if (!is_array($data)) {
+            return $data;
+        }
+
+        $out = [];
+        foreach ($data as $key => $value) {
+            if ($key === 'children' && is_array($value) && array_is_list($value)) {
+                $value = array_map(self::pageRecord(...), $value);
+            }
+            $out[$key === 'content' ? 'markdown' : $key] = $value;
+        }
+
+        return $out;
+    }
+
     /** Success CallToolResult: compact JSON text block (whitespace is tokens). */
     public static function toolJson(mixed $data): array
     {

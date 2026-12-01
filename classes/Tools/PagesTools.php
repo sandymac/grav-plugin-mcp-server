@@ -32,7 +32,7 @@ final class PagesTools
                             'parent' => ['type' => 'string', 'description' => 'Parent route, e.g. "/blog"'],
                             'children_of' => ['type' => 'string', 'description' => 'Get direct children of this route'],
                             'root' => ['type' => 'boolean', 'description' => 'Only return root-level pages'],
-                            'editable' => ['type' => 'boolean', 'description' => 'Only pages you may edit. In a folder listing, a folder you can\'t edit that leads to an editable page below it is kept, flagged ancestor_only. A convenience filter, not a permission check'],
+                            'editable' => ['anyOf' => [['type' => 'boolean'], ['type' => 'string', 'enum' => ['create']]], 'description' => 'true: only pages you may edit; "create": only pages you may add pages under. In a folder listing, a folder that fails the filter but leads to a page below that passes is kept, flagged ancestor_only. A convenience filter, not a permission check'],
                             'sort' => ['type' => 'string', 'enum' => ['date', 'title', 'slug', 'modified', 'order', 'default']],
                             'order' => ['type' => 'string', 'enum' => ['asc', 'desc']],
                             'page' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Default 1'],
@@ -70,12 +70,12 @@ final class PagesTools
                 'descriptor' => [
                     'name' => 'get_page',
                     'title' => 'Get Page',
-                    'description' => 'Get full details of a single page including content (markdown or rendered HTML), header/frontmatter fields, media files, and taxonomy. Options to include children and translation info. [Requires: api.pages.read]',
+                    'description' => 'Get full details of a single page including its body (`markdown`, plus `content_html` when render is true), header/frontmatter fields, media files, and taxonomy. Options to include children and translation info. [Requires: api.pages.read]',
                     'inputSchema' => [
                         'type' => 'object',
                         'properties' => [
                             'route' => ['type' => 'string', 'description' => 'Page route (e.g. "/blog/my-post")'],
-                            'render' => ['type' => 'boolean', 'description' => 'Return rendered HTML instead of raw markdown'],
+                            'render' => ['type' => 'boolean', 'description' => 'Also return the rendered HTML, as content_html'],
                             'children' => ['type' => 'boolean', 'description' => 'Include child pages'],
                             'children_depth' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 10, 'description' => 'Depth for child pages (default: 1)'],
                             'lang' => ['type' => 'string', 'description' => 'Language code'],
@@ -99,7 +99,8 @@ final class PagesTools
                         'lang' => $args['lang'] ?? null,
                         'translations' => $args['translations'] ?? null,
                     ]),
-                    true
+                    true,
+                    ApiBridge::pageRecord(...)
                 ),
             ],
 
@@ -137,7 +138,7 @@ final class PagesTools
                 'descriptor' => [
                     'name' => 'create_page',
                     'title' => 'Create Page',
-                    'description' => 'Create a new page at the specified route. Requires title and route at minimum. You can set template, content (markdown), header/frontmatter fields, visibility, and ordering. [Requires: api.pages.write]',
+                    'description' => 'Create a new page at the specified route. Requires title and route at minimum. You can set template, content (markdown), header/frontmatter fields, visibility, and ordering. Created under a page-level create grant without publish rights there, the page starts unpublished. [Requires: api.pages.write]',
                     'inputSchema' => [
                         'type' => 'object',
                         'properties' => [
@@ -163,7 +164,7 @@ final class PagesTools
                         $body['header'] = (array) ($body['header'] ?? []);
                         $body['header']['visible'] = (bool) $args['visible'];
                     }
-                    return ApiBridge::fromResponse($api->request('POST', '/pages', [], $body));
+                    return ApiBridge::fromResponse($api->request('POST', '/pages', [], $body), transform: ApiBridge::pageRecord(...));
                 },
             ],
 
@@ -172,7 +173,7 @@ final class PagesTools
                 'descriptor' => [
                     'name' => 'update_page',
                     'title' => 'Update Page',
-                    'description' => 'Update an existing page. Only the fields you provide will be changed — header fields are deep-merged. Pass etag (from get_page) for conflict detection; if omitted, overwrites without checking. [Requires: api.pages.write]',
+                    'description' => 'Update an existing page. Only the fields you provide will be changed — header fields are deep-merged. Send the body as content; page records return it as markdown. Pass etag (from get_page) for conflict detection; if omitted, overwrites without checking. [Requires: api.pages.write]',
                     'inputSchema' => [
                         'type' => 'object',
                         'properties' => [
@@ -200,7 +201,8 @@ final class PagesTools
                         ApiBridge::pick($args, ['title', 'content', 'template', 'header', 'published', 'visible']),
                         isset($args['etag']) ? ['If-Match' => (string) $args['etag']] : []
                     ),
-                    true
+                    true,
+                    ApiBridge::pageRecord(...)
                 ),
             ],
 
@@ -264,7 +266,7 @@ final class PagesTools
                             '/pages/' . ApiBridge::path($args) . '/move',
                             [],
                             ApiBridge::pick($args, ['parent', 'slug', 'order'])
-                        )),
+                        ), transform: ApiBridge::pageRecord(...)),
                     'copy' => ($args['destination_route'] ?? '') === ''
                         ? ApiBridge::toolError('destination_route is required for the copy mode')
                         : ApiBridge::fromResponse($api->request(
@@ -272,7 +274,7 @@ final class PagesTools
                             '/pages/' . ApiBridge::path($args) . '/copy',
                             [],
                             ['route' => $args['destination_route']] + ApiBridge::pick($args, ['order'])
-                        )),
+                        ), transform: ApiBridge::pageRecord(...)),
                     default => ApiBridge::toolError('Invalid mode. Must be one of: move, copy'),
                 },
             ],
