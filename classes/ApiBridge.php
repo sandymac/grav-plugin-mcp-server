@@ -159,7 +159,8 @@ class ApiBridge
     }
 
     /**
-     * A page record's Markdown body, `content`, renamed `markdown`.
+     * A page record's Markdown body, `content`, renamed `markdown`, and the
+     * same for each page in its `children`, so every page body has one name.
      *
      * ChatGPT shows a tool result as `{}` when its JSON has a top-level key
      * named `content` (openai/tunnel-client#91, found here by PR #40). Only
@@ -168,12 +169,15 @@ class ApiBridge
      */
     public static function pageRecord(mixed $data): mixed
     {
-        if (!is_array($data) || !array_key_exists('content', $data)) {
+        if (!is_array($data)) {
             return $data;
         }
 
         $out = [];
         foreach ($data as $key => $value) {
+            if ($key === 'children' && is_array($value) && array_is_list($value)) {
+                $value = array_map(self::pageRecord(...), $value);
+            }
             $out[$key === 'content' ? 'markdown' : $key] = $value;
         }
 

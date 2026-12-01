@@ -378,7 +378,12 @@ $record = json_decode($pageTools['get_page']['handler']($pageBridge, ['route' =>
 check(array_keys($record) === ['route', 'title', 'markdown', 'content_html', '_etag'], 'get_page keeps key order, content_html and the ETag');
 $pageBridge->missing = true;
 check($pageTools['get_page']['handler']($pageBridge, ['route' => '/a'])['isError'] === true, 'get_page still reports a missing page as an error');
-check(\Grav\Plugin\McpServer\ApiBridge::pageRecord(['data' => [['content' => 'x']]]) === ['data' => [['content' => 'x']]], 'pageRecord leaves a nested content key alone');
+check(\Grav\Plugin\McpServer\ApiBridge::pageRecord(['data' => [['content' => 'x']]]) === ['data' => [['content' => 'x']]], 'pageRecord leaves a content key outside children alone');
+check(
+    \Grav\Plugin\McpServer\ApiBridge::pageRecord(['route' => '/b', 'content' => 'p', 'children' => [['route' => '/b/c', 'content' => 'c', 'children' => [['route' => '/b/c/d', 'content' => 'd']]]]])
+        === ['route' => '/b', 'markdown' => 'p', 'children' => [['route' => '/b/c', 'markdown' => 'c', 'children' => [['route' => '/b/c/d', 'markdown' => 'd']]]]],
+    'pageRecord renames content to markdown in children at every depth'
+);
 
 // A delete a plugin can undo answers 200 with {undo} instead of 204 (api 1.1.3);
 // delete_page keeps it beside its message, and a plain 204 still reads as before.
