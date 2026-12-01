@@ -103,14 +103,14 @@ final class MultilingualTools
                             ['lang' => $args['language'] ?? '']
                                 + (($args['source_language'] ?? '') !== '' ? ['source_lang' => $args['source_language']] : [])
                                 + ApiBridge::pick($args, ['title', 'content', 'header'])
-                        )),
+                        ), transform: ApiBridge::pageRecord(...)),
                         'adopt' => ApiBridge::fromResponse($api->request(
                             'POST',
                             '/pages/' . ApiBridge::path($args) . '/adopt-language',
                             [],
                             // The MCP-facing name is 'language'; the endpoint reads 'lang'.
                             ['lang' => $args['language'] ?? '']
-                        )),
+                        ), transform: ApiBridge::pageRecord(...)),
                         'sync' => ($args['source_language'] ?? '') === ''
                             ? ApiBridge::toolError('source_language is required for the sync action')
                             : ApiBridge::fromResponse($api->request(
@@ -119,7 +119,7 @@ final class MultilingualTools
                                 [],
                                 // The MCP-facing names are 'source_language'/'language'; the endpoint reads 'source_lang'/'target_lang'.
                                 ['source_lang' => $args['source_language'], 'target_lang' => $args['language'] ?? '']
-                            )),
+                            ), transform: ApiBridge::pageRecord(...)),
                         default => ApiBridge::toolError('Invalid action: must be one of "create", "adopt", "sync".'),
                     };
                 },

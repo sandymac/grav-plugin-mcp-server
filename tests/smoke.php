@@ -341,6 +341,45 @@ check(($config['shadowed'][0]['path'] ?? null) === 'enabled', 'get_config keeps 
 $resent = json_decode($toolsByName['manage_users']['handler']($metaBridge, ['action' => 'resend_email_change', 'username' => 'u'])['content'][0]['text'], true);
 check(str_contains($resent['message'] ?? '', 'confirmation link'), 'manage_users resend_email_change keeps meta.message');
 
+// ChatGPT shows a result whose JSON has a top-level "content" key as {}
+// (openai/tunnel-client#91, found here by PR #40), so page records return their
+// body as "markdown". Every tool that returns one page passes it through.
+$pageBridge = new class(null, null) extends \Grav\Plugin\McpServer\ApiBridge {
+    public bool $missing = false;
+
+    public function request(string $method, string $path, array $query = [], ?array $body = null, array $headers = [], array $files = []): array
+    {
+        return $this->missing
+            ? ['status' => 404, 'headers' => [], 'json' => ['detail' => 'Page not found']]
+            : ['status' => 200, 'headers' => ['etag' => '"page-1"'], 'json' => ['data' => [
+                'route' => '/a', 'title' => 'Article', 'content' => '# Article', 'content_html' => '<h1>Article</h1>',
+            ]]];
+    }
+};
+$pageTools = \Grav\Plugin\McpServer\Tools\PagesTools::tools() + \Grav\Plugin\McpServer\Tools\MultilingualTools::tools();
+foreach ([
+    'get_page' => ['route' => '/a'],
+    'create_page' => ['route' => '/a', 'title' => 'Article'],
+    'update_page' => ['route' => '/a', 'title' => 'Article'],
+    'transfer_page move' => ['mode' => 'move', 'route' => '/a', 'parent' => '/b'],
+    'transfer_page copy' => ['mode' => 'copy', 'route' => '/a', 'destination_route' => '/b'],
+    'manage_page_translation create' => ['action' => 'create', 'route' => '/a', 'language' => 'fr'],
+    'manage_page_translation adopt' => ['action' => 'adopt', 'route' => '/a', 'language' => 'fr'],
+    'manage_page_translation sync' => ['action' => 'sync', 'route' => '/a', 'language' => 'fr', 'source_language' => 'en'],
+] as $label => $args) {
+    $text = $pageTools[explode(' ', $label)[0]]['handler']($pageBridge, $args)['content'][0]['text'];
+    $record = json_decode($text, true);
+    check(
+        ($record['markdown'] ?? null) === '# Article' && !array_key_exists('content', $record) && array_key_first($record) === 'route',
+        "{$label} returns the page body as markdown, with no top-level content key"
+    );
+}
+$record = json_decode($pageTools['get_page']['handler']($pageBridge, ['route' => '/a'])['content'][0]['text'], true);
+check(array_keys($record) === ['route', 'title', 'markdown', 'content_html', '_etag'], 'get_page keeps key order, content_html and the ETag');
+$pageBridge->missing = true;
+check($pageTools['get_page']['handler']($pageBridge, ['route' => '/a'])['isError'] === true, 'get_page still reports a missing page as an error');
+check(\Grav\Plugin\McpServer\ApiBridge::pageRecord(['data' => [['content' => 'x']]]) === ['data' => [['content' => 'x']]], 'pageRecord leaves a nested content key alone');
+
 // A delete a plugin can undo answers 200 with {undo} instead of 204 (api 1.1.3);
 // delete_page keeps it beside its message, and a plain 204 still reads as before.
 $deleteBridge = new class(null, null) extends \Grav\Plugin\McpServer\ApiBridge {
