@@ -32,7 +32,7 @@ final class PagesTools
                             'parent' => ['type' => 'string', 'description' => 'Parent route, e.g. "/blog"'],
                             'children_of' => ['type' => 'string', 'description' => 'Get direct children of this route'],
                             'root' => ['type' => 'boolean', 'description' => 'Only return root-level pages'],
-                            'editable' => ['type' => 'boolean', 'description' => 'Only pages you may edit. In a folder listing, a folder you can\'t edit that leads to an editable page below it is kept, flagged ancestor_only. A convenience filter, not a permission check'],
+                            'editable' => ['type' => 'string', 'enum' => ['true', 'create'], 'description' => '"true": only pages you may edit; "create": only pages you may add pages under. In a folder listing, a folder that fails the filter but leads to a page below that passes is kept, flagged ancestor_only. A convenience filter, not a permission check'],
                             'sort' => ['type' => 'string', 'enum' => ['date', 'title', 'slug', 'modified', 'order', 'default']],
                             'order' => ['type' => 'string', 'enum' => ['asc', 'desc']],
                             'page' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Default 1'],
@@ -137,7 +137,7 @@ final class PagesTools
                 'descriptor' => [
                     'name' => 'create_page',
                     'title' => 'Create Page',
-                    'description' => 'Create a new page at the specified route. Requires title and route at minimum. You can set template, content (markdown), header/frontmatter fields, visibility, and ordering. [Requires: api.pages.write]',
+                    'description' => 'Create a new page at the specified route. Requires title and route at minimum. You can set template, content (markdown), header/frontmatter fields, visibility, and ordering. Created under a page-level create grant without publish rights there, the page starts unpublished. [Requires: api.pages.write]',
                     'inputSchema' => [
                         'type' => 'object',
                         'properties' => [
