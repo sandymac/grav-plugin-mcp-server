@@ -1,3 +1,13 @@
+# v1.14.0
+## 2026-12-14
+
+1. [](#new)
+    * `create_upload_link` returns a short-lived URL where the person adds files to a page's media in their browser, by choosing, dropping or pasting them, without signing in (api plugin 1.1.37). It is meant for chat clients such as claude.ai and ChatGPT: the assistant can see an attached image but can't pass its bytes to `upload_media`, so it now shows the link instead of trying to write the file out as base64. The link accepts images, video, audio and PDF, up to `max_files` files (at most 10). It expires after the api plugin's `upload_links.ttl` (15 minutes by default), uploads as the account that created it with the same checks as `upload_media`, and stops working if that account is disabled or the API key that created it is revoked. The api floor rises to 1.1.37.
+    * `get_taxonomy` takes `lang` and returns the taxonomy values that language's pages use (api 1.1.34).
+    * `manage_packages` `update_all` takes an optional `type` of `plugin` or `theme`, so it updates only that kind (api 1.1.35).
+1. [](#improved)
+    * Triaged against api plugin 1.1.31 to 1.1.40 and Grav 2.2.37 to 2.2.45. The upload page itself (`GET`/`POST /upload-links/{token}`) is skipped as a browser form, and `GET /editor/decorations` (1.1.40) as Admin2 editor plumbing. The rest needs no change here: saving a page that changes its Published setting needs the publish permission (1.1.33); a Flex delete that relations block returns a 409 error naming the reason (1.1.37); plugin and theme settings saved with `update_config` are validated against the extension's blueprint (1.1.37); a failed `manage_backups` create says why (1.1.36); a user manager who isn't a super admin sees only the invitations they could have created (1.1.31); moving or renaming a page with an order prefix in its folder name keeps its slug (1.1.39).
+
 # v1.13.0
 ## 2026-12-01
 

@@ -91,9 +91,9 @@ final class GpmTools
                     'inputSchema' => [
                         'type' => 'object',
                         'properties' => [
-                            'action' => ['type' => 'string', 'enum' => ['install', 'remove', 'update', 'update_all', 'upgrade_grav'], 'description' => '"install": from the GPM repository; configure it afterwards with update_config scope "plugins/{slug}" or "themes/{slug}". "remove": uninstalls, deleting its files. "update": one package (type auto-detected from the slug) plus its required dependencies. "update_all": every updatable plugin and theme; failures are reported per package. "upgrade_grav": Grav core; refuses a symlink install (check is_symlink in get_packages view "updates" first) and expect to need super-admin.'],
+                            'action' => ['type' => 'string', 'enum' => ['install', 'remove', 'update', 'update_all', 'upgrade_grav'], 'description' => '"install": from the GPM repository; configure it afterwards with update_config scope "plugins/{slug}" or "themes/{slug}". "remove": uninstalls, deleting its files. "update": one package (type auto-detected from the slug) plus its required dependencies. "update_all": every updatable plugin and theme (or only one kind, given "type"); failures are reported per package. "upgrade_grav": Grav core; refuses a symlink install (check is_symlink in get_packages view "updates" first) and expect to need super-admin.'],
                             'package' => ['type' => 'string', 'description' => 'Slug; required for install, remove and update; ignored by update_all and upgrade_grav, which take no target.'],
-                            'type' => ['type' => 'string', 'enum' => ['plugin', 'theme'], 'description' => 'Required for install; ignored otherwise.'],
+                            'type' => ['type' => 'string', 'enum' => ['plugin', 'theme'], 'description' => 'Required for install; optional for update_all, to update only plugins or only themes; ignored otherwise.'],
                             'license' => ['type' => 'string', 'description' => 'License key for premium packages (install only)'],
                         ],
                         'required' => ['action'],
@@ -129,7 +129,12 @@ final class GpmTools
                                 [],
                                 ApiBridge::pick($args, ['package'])
                             )),
-                        'update_all' => ApiBridge::fromResponse($api->request('POST', '/gpm/update-all')),
+                        'update_all' => ApiBridge::fromResponse($api->request(
+                            'POST',
+                            '/gpm/update-all',
+                            [],
+                            ApiBridge::pick($args, ['type'])
+                        )),
                         'upgrade_grav' => ApiBridge::fromResponse($api->request('POST', '/gpm/upgrade')),
                         default => ApiBridge::toolError('Invalid action. Must be one of: install, remove, update, update_all, upgrade_grav'),
                     };
