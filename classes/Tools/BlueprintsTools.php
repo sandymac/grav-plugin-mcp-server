@@ -96,15 +96,17 @@ final class BlueprintsTools
                 'descriptor' => [
                     'name' => 'get_taxonomy',
                     'title' => 'Get Taxonomy',
-                    'description' => 'Get all taxonomy types and their current values used across the site. Taxonomy types (like "category", "tag") are defined in site config; values come from pages. [Requires: api.pages.read]',
+                    'description' => 'Get all taxonomy types and their current values used across the site. Taxonomy types (like "category", "tag") are defined in site config; values come from pages (in "lang", the values that language\'s pages use). [Requires: api.pages.read]',
                     'inputSchema' => [
                         'type' => 'object',
-                        'properties' => new \stdClass(),
+                        'properties' => [
+                            'lang' => ['type' => 'string', 'description' => 'Language code for multilingual sites'],
+                        ],
                         'additionalProperties' => false,
                     ],
                     'annotations' => ['readOnlyHint' => true],
                 ],
-                'handler' => static fn(ApiBridge $api, array $args): array => ApiBridge::fromResponse($api->request('GET', '/taxonomy')),
+                'handler' => static fn(ApiBridge $api, array $args): array => ApiBridge::fromResponse($api->request('GET', '/taxonomy', ['lang' => $args['lang'] ?? null])),
             ],
 
             'manage_blueprint_file' => [

@@ -121,6 +121,38 @@ final class MediaTools
                 },
             ],
 
+            'create_upload_link' => [
+                'permission' => 'api.media.write',
+                'descriptor' => [
+                    'name' => 'create_upload_link',
+                    'title' => 'Create Upload Link',
+                    'description' => 'Get a short-lived URL where the person adds files to a page\'s media in their browser (choose, drop or paste), without signing in. Use it when the person has a file you can see but can\'t pass to upload_media as base64, such as an image attached in chat: show them the URL, and once they say they\'re done, list_media with the same route shows what arrived. Accepts images, video, audio and PDF only (the result lists the extensions and the size cap). The link expires after the site\'s upload_links.ttl (default 15 minutes) and runs as your account, with the same checks as upload_media. On a page with page-level rules, it also needs the media rule on that page (or its update rule where the block names no media). [Requires: api.media.write]',
+                    'inputSchema' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'route' => ['type' => 'string', 'description' => 'Page route the files are added to (e.g. "/blog/my-post")'],
+                            'max_files' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 10, 'description' => 'Files the link accepts; default 10'],
+                        ],
+                        'required' => ['route'],
+                        'additionalProperties' => false,
+                    ],
+                    'annotations' => ['readOnlyHint' => false],
+                ],
+                'handler' => static function (ApiBridge $api, array $args): array {
+                    if (empty($args['route'])) {
+                        return ApiBridge::toolError('route is required');
+                    }
+
+                    // Body, not path: map "/" to the home alias the same way.
+                    $body = ['route' => '/' . rawurldecode(ApiBridge::path($args))];
+                    if (isset($args['max_files'])) {
+                        $body['max_files'] = (int) $args['max_files'];
+                    }
+
+                    return ApiBridge::fromResponse($api->request('POST', '/upload-links', [], $body));
+                },
+            ],
+
             'delete_media' => [
                 'permission' => 'api.media.write',
                 'descriptor' => [

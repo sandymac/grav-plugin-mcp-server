@@ -128,6 +128,8 @@ $skippedRoutes = [
     'GET /auth/sso/{provider}/callback' => 'public auth flow',
     'GET /auth/invite/{token}' => 'public invitation accept flow',
     'POST /auth/invite/{token}' => 'public invitation accept flow',
+    'GET /upload-links/{token}' => 'public upload page (token-authenticated browser form; create_upload_link issues the link)',
+    'POST /upload-links/{token}' => 'public upload page (token-authenticated browser form; create_upload_link issues the link)',
     // Binary downloads: a tool result is text.
     'GET /thumbnails/{file:.+}' => 'binary download',
     'GET /media/raw/{path:.+}' => 'binary download',
@@ -143,6 +145,7 @@ $skippedRoutes = [
     'GET /blueprint-files' => 'SPA plumbing (filepicker fallback listing)',
     'GET /custom-fields' => 'SPA plumbing (field bundles)',
     'GET /editor/toolbar-buttons' => 'SPA plumbing',
+    'GET /editor/decorations' => 'SPA plumbing (Markdown editor syntax highlights)',
     'GET /menubar/items' => 'SPA plumbing',
     'GET /gpm/plugins/{slug}/fields' => 'SPA plumbing (field bundles)',
     'GET /gpm/plugins/{slug}/field/{type}' => 'SPA plumbing (field scripts)',
