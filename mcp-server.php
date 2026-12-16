@@ -68,6 +68,8 @@ class McpServerPlugin extends Plugin
             $keysHint = '';
         }
 
+        $authHint = self::authHeaderHint();
+
         return <<<MD
         **Connecting a client**
 
@@ -111,8 +113,43 @@ class McpServerPlugin extends Plugin
         `api.*` permissions it needs — the **Tool Access** tab shows which tools each
         permission unlocks. Leave the admin and site login permissions off and the
         account can use the API but never sign in anywhere else.
+
+        ---
+
+        {$authHint}
         MD;
     }
+    /**
+     * The Authorization-header troubleshooting section, opened when this site
+     * shows signs of the header being stripped. Each signal fails soft: a
+     * missing api plugin or unreadable store just leaves it unfired.
+     */
+    private static function authHeaderHint(): string
+    {
+        self::registerAutoload();
+
+        $unused = 0;
+        try {
+            $grav = \Grav\Common\Grav::instance();
+            $oauthKeyIds = \Grav\Plugin\McpServer\OAuth\OAuthStore::forGrav($grav)->liveKeyIds();
+            if ($oauthKeyIds !== [] && class_exists(\Grav\Plugin\Api\Auth\ApiKeyManager::class)) {
+                $keys = (new \Grav\Plugin\Api\Auth\ApiKeyManager())->loadKeys();
+                $unused = \Grav\Plugin\McpServer\AuthHeaderHint::unusedKeyCount($oauthKeyIds, $keys, time());
+            }
+        } catch (\Throwable) {
+        }
+
+        $htaccessFile = (defined('GRAV_ROOT') ? GRAV_ROOT : getcwd()) . '/.htaccess';
+        $htaccess = is_readable($htaccessFile) ? (string) file_get_contents($htaccessFile) : null;
+        $mayStrip = \Grav\Plugin\McpServer\AuthHeaderHint::serverMayStrip(
+            PHP_SAPI,
+            (string) ($_SERVER['SERVER_SOFTWARE'] ?? ''),
+            $htaccess,
+        );
+
+        return \Grav\Plugin\McpServer\AuthHeaderHint::section($unused, $mayStrip);
+    }
+
     public static function getSubscribedEvents(): array
     {
         return [
