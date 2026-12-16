@@ -77,8 +77,6 @@ class McpServerPlugin extends Plugin
         here. Point one at `{$url}` and sign in on the consent screen; the client
         registers itself through the OAuth flow.
 
-        {$authHint}
-
         **API key** — clients that send a static Bearer token (CLI tools, scripts,
         CI) need a key generated for the account whose permissions they should
         inherit; every client then takes the same two pieces:
@@ -115,6 +113,10 @@ class McpServerPlugin extends Plugin
         `api.*` permissions it needs — the **Tool Access** tab shows which tools each
         permission unlocks. Leave the admin and site login permissions off and the
         account can use the API but never sign in anywhere else.
+
+        ---
+
+        {$authHint}
         MD;
     }
     /**
