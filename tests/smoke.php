@@ -453,6 +453,11 @@ check(AuthHeaderHint::serverMayStrip('fpm-fcgi', 'Apache/2.4.72', "RewriteEngine
 check(AuthHeaderHint::serverMayStrip('cgi-fcgi', 'Apache', null), 'an unreadable .htaccess counts as no rule');
 check(!AuthHeaderHint::serverMayStrip('fpm-fcgi', 'Apache', "RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]"), 'the rewrite pass-through rule clears the server signal');
 check(!AuthHeaderHint::serverMayStrip('fpm-fcgi', 'Apache', "CGIPassAuth On"), 'CGIPassAuth On clears the server signal');
+check(
+    AuthHeaderHint::serverMayStrip('fpm-fcgi', 'Apache', "RewriteEngine On\n  # CGIPassAuth On\n# RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]\n"),
+    'commented-out pass-through rules do not clear the server signal'
+);
+check(!AuthHeaderHint::serverMayStrip('fpm-fcgi', 'Apache', "# pass auth\n    CGIPassAuth On\n"), 'an indented live directive after a comment still counts');
 check(!AuthHeaderHint::serverMayStrip('apache2handler', 'Apache', null), 'mod_php passes the header');
 check(!AuthHeaderHint::serverMayStrip('fpm-fcgi', 'nginx/1.27', null), 'nginx + FPM passes the header');
 check(!AuthHeaderHint::serverMayStrip('cli', '', null), 'the CLI (bin/gpm) never fires the signal');

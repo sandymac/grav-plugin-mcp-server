@@ -56,7 +56,8 @@ final class AuthHeaderHint
             return false;
         }
 
-        return $htaccess === null || preg_match('/HTTP_AUTHORIZATION|CGIPassAuth\s+On/i', $htaccess) !== 1;
+        // Only directive lines count: a commented-out rule forwards nothing.
+        return $htaccess === null || preg_match('/^(?!\s*#).*(HTTP_AUTHORIZATION|CGIPassAuth\s+On)/im', $htaccess) !== 1;
     }
 
     /** Markdown (with a <details> wrapper) for the admin notice. */
