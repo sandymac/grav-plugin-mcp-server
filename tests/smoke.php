@@ -18,7 +18,9 @@ require __DIR__ . '/../classes/Prompts.php';
 require __DIR__ . '/../classes/McpServer.php';
 require __DIR__ . '/../classes/OAuth/OAuthStore.php';
 require __DIR__ . '/../classes/OAuth/OAuthServer.php';
+require __DIR__ . '/../classes/AuthHeaderHint.php';
 
+use Grav\Plugin\McpServer\AuthHeaderHint;
 use Grav\Plugin\McpServer\McpServer;
 use Grav\Plugin\McpServer\OAuth\OAuthServer;
 use Grav\Plugin\McpServer\OAuth\OAuthStore;
@@ -288,6 +290,16 @@ check($swept === ['kNew', 'kOld'], 'revokeFamily sweeps the family and returns t
 check($store->takeRefresh('gen2') === null, 'the swept descendant refresh token is gone');
 check($store->revokeFamily('') === [], 'an empty family never sweeps (pre-family tokens all share the missing value)');
 
+// liveKeyIds: the keys connectors hold now — not tombstones, not expired.
+$keyStore = new OAuthStore(sys_get_temp_dir() . '/mcp-oauth-smoke-keys-' . getmypid() . '.json');
+$keyStore->putRefresh('lk1', ['client_id' => 'c', 'key_id' => 'kLive', 'expires' => time() + 60]);
+$keyStore->putRefresh('lk2', ['client_id' => 'c', 'key_id' => 'kUsed', 'expires' => time() + 60]);
+$keyStore->takeRefresh('lk2');
+$keyStore->putRefresh('lk3', ['client_id' => 'c', 'key_id' => 'kGone', 'expires' => time() - 1]);
+check($keyStore->liveKeyIds() === ['kLive'], 'liveKeyIds lists only live, unused refresh tokens\' keys');
+@unlink(sys_get_temp_dir() . '/mcp-oauth-smoke-keys-' . getmypid() . '.json');
+@unlink(sys_get_temp_dir() . '/mcp-oauth-smoke-keys-' . getmypid() . '.json.lock');
+
 // Registration-time pruning: stale clients drop, referenced and recent stay.
 $store->putClient(['client_id' => 'stale', 'created' => time() - 200 * 86400]);
 $store->putClient(['client_id' => 'referenced', 'created' => time() - 200 * 86400]);
@@ -421,5 +433,36 @@ check(
     ($m[1] ?? '') === McpServer::MIN_API_VERSION,
     sprintf('McpServer::MIN_API_VERSION (%s) matches the blueprints.yaml api floor (%s)', McpServer::MIN_API_VERSION, $m[1] ?? 'missing')
 );
+
+// --- Admin hint for servers that strip the Authorization header (#42) ---
+
+$now = 1_000_000;
+$old = $now - AuthHeaderHint::GRACE_SECONDS - 1;
+$keys = [
+    'unused' => ['created' => $old, 'last_used' => null, 'active' => true],
+    'used' => ['created' => $old, 'last_used' => $now - 10, 'active' => true],
+    'young' => ['created' => $now - 60, 'last_used' => null, 'active' => true],
+    'inactive' => ['created' => $old, 'last_used' => null, 'active' => false],
+];
+check(
+    AuthHeaderHint::unusedKeyCount(['unused', 'used', 'young', 'inactive', 'missing'], $keys, $now) === 1,
+    'unusedKeyCount counts only active keys past the grace period that were never used'
+);
+
+check(AuthHeaderHint::serverMayStrip('fpm-fcgi', 'Apache/2.4.72', "RewriteEngine On\n"), 'Apache + FPM without a pass-through rule may strip');
+check(AuthHeaderHint::serverMayStrip('cgi-fcgi', 'Apache', null), 'an unreadable .htaccess counts as no rule');
+check(!AuthHeaderHint::serverMayStrip('fpm-fcgi', 'Apache', "RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]"), 'the rewrite pass-through rule clears the server signal');
+check(!AuthHeaderHint::serverMayStrip('fpm-fcgi', 'Apache', "CGIPassAuth On"), 'CGIPassAuth On clears the server signal');
+check(!AuthHeaderHint::serverMayStrip('apache2handler', 'Apache', null), 'mod_php passes the header');
+check(!AuthHeaderHint::serverMayStrip('fpm-fcgi', 'nginx/1.27', null), 'nginx + FPM passes the header');
+check(!AuthHeaderHint::serverMayStrip('cli', '', null), 'the CLI (bin/gpm) never fires the signal');
+
+$closed = AuthHeaderHint::section(0, false);
+check(str_starts_with($closed, "<details>\n"), 'the hint is collapsed when no signal fires');
+check(str_contains($closed, 'E=HTTP_AUTHORIZATION:%{HTTP:Authorization}'), 'the collapsed hint still carries the fix');
+check(str_starts_with(AuthHeaderHint::section(0, true), '<details open>'), 'the server signal opens the hint');
+$unusedHint = AuthHeaderHint::section(2, false);
+check(str_starts_with($unusedHint, '<details open>') && str_contains($unusedHint, '2 OAuth connector keys'), 'unused keys open the hint and are counted');
+check(str_contains(AuthHeaderHint::section(1, true), '1 OAuth connector key issued'), 'the unused-key lead wins over the server guess');
 
 echo "smoke: OK\n";

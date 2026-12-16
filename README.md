@@ -75,6 +75,23 @@ A client may request a `scope` of `api.*` permissions (advertised as `scopes_sup
 
 Every permission on the consent screen is a checkbox. Untick any to exclude it from the grant: the minted key is capped at what stayed ticked, and the token response reports the narrower `scope` (RFC 6749 §3.3). Some clients never read that echo and assume they hold what they requested — a narrowed connection then sees fewer tools and gets permission errors on the excluded ones, which is the intended effect. The selection is frozen at approval time — a later upgrade that adds permissions does not widen it — so `whoami` reports the key's scopes and lists hidden tools by cause (`hidden_by_key_scope` versus `hidden_by_account_permission`). To change the selection, revoke and reconnect, or manage the key with `bin/plugin api keys:*`.
 
+#### Troubleshooting: sign-in works but the connector can't connect
+
+If the OAuth flow completes and a key is created, but the client fails to connect and the key shows `Last Used: Never` in Admin, the web server might be dropping the `Authorization` header before PHP sees it. Apache running PHP as FastCGI/PHP-FPM does this by default. The plugin's **Connecting Clients** tab in Admin opens this same advice by itself when it sees an OAuth key that has gone unused, or a server setup that might strip the header.
+
+To confirm, run the [curl check](#verify-with-curl) with a working key twice: once with `-H "Authorization: Bearer grav_…"` and once with `-H "X-API-Key: grav_…"`. If only the `X-API-Key` request succeeds, the header is being stripped.
+
+On Apache, add these lines immediately after `RewriteEngine On` in Grav's root `.htaccess`:
+
+```apache
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+```
+
+(or `CGIPassAuth On`, on Apache 2.4.13+ where the host allows it). Grav upgrades don't replace an existing root `.htaccess`, but re-copying it from a newer Grav release drops the lines, so re-add them if you do. nginx with PHP-FPM passes the header by default. Proposed for Grav's shipped `.htaccess` in [getgrav/grav#4469](https://github.com/getgrav/grav/issues/4469).
+
+Static-key clients (Claude Code, `.mcp.json`) can send the key as `X-API-Key: grav_…` instead, which isn't affected. Hosted connectors always send `Authorization`, so they need the server fix.
+
 ### CLI or desktop client (OAuth or API key)
 
 Every client needs the same two pieces: the endpoint URL, and — to skip the browser flow — an `Authorization: Bearer grav_...` header. For example, with Claude Code:

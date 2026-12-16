@@ -224,6 +224,25 @@ class OAuthStore
         });
     }
 
+    /**
+     * Access-key ids behind the live refresh tokens: the keys OAuth connectors
+     * currently hold. Read-only; feeds the admin "never used" hint.
+     *
+     * @return list<string>
+     */
+    public function liveKeyIds(): array
+    {
+        $now = time();
+        $ids = [];
+        foreach ($this->data['refresh_tokens'] as $token) {
+            if (is_array($token) && empty($token['used']) && !empty($token['key_id']) && (int) ($token['expires'] ?? 0) > $now) {
+                $ids[(string) $token['key_id']] = true;
+            }
+        }
+
+        return array_map('strval', array_keys($ids));
+    }
+
     private function load(): void
     {
         $this->data = is_file($this->file) ? ((array) json_decode((string) file_get_contents($this->file), true)) : [];

@@ -1,3 +1,9 @@
+# v1.14.1
+## 2026-12-16
+
+1. [](#improved)
+    * The **Connecting Clients** tab in Admin has a troubleshooting section for servers that drop the `Authorization` header before PHP sees it, as Apache running PHP as FastCGI/PHP-FPM does by default. There, a connector's sign-in succeeds and its key is created, but every MCP request fails and the key shows *Last Used: Never*. The section gives the `.htaccess` lines that fix it. It stays collapsed unless the site shows signs of the problem: an OAuth key more than 15 minutes old that has never been used, or PHP running as FastCGI under Apache with no pass-through rule in the root `.htaccess`. The README has the same advice, with a curl check to confirm it. Thanks to [@schn4bl](https://github.com/schn4bl) for diagnosing this in [#42](https://github.com/sandymac/grav-plugin-mcp-server/issues/42); the fix is proposed for Grav's own `.htaccess` in [getgrav/grav#4469](https://github.com/getgrav/grav/issues/4469).
+
 # v1.14.0
 ## 2026-12-14
 
