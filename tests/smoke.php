@@ -353,6 +353,24 @@ check(($config['shadowed'][0]['path'] ?? null) === 'enabled', 'get_config keeps 
 $resent = json_decode($toolsByName['manage_users']['handler']($metaBridge, ['action' => 'resend_email_change', 'username' => 'u'])['content'][0]['text'], true);
 check(str_contains($resent['message'] ?? '', 'confirmation link'), 'manage_users resend_email_change keeps meta.message');
 
+// A row action that can't run answers 200 with {status: "error"} (api 1.1.42);
+// send_password_link surfaces that as isError, and a sent link as a plain result.
+$rowBridge = static fn(string $status) => new class($status) extends \Grav\Plugin\McpServer\ApiBridge {
+    public array $sent = [];
+    public function __construct(private string $rowStatus) {}
+    public function request(string $method, string $path, array $query = [], ?array $body = null, array $headers = [], array $files = []): array
+    {
+        $this->sent = [$method, $path, $body];
+        return ['status' => 200, 'headers' => [], 'json' => ['data' => ['status' => $this->rowStatus, 'message' => "msg-{$this->rowStatus}"]]];
+    }
+};
+$failBridge = $rowBridge('error');
+$failed = $toolsByName['manage_users']['handler']($failBridge, ['action' => 'send_password_link', 'username' => 'u']);
+check(($failed['isError'] ?? false) === true && str_contains($failed['content'][0]['text'], 'msg-error'), 'send_password_link maps a row-action error to isError');
+check($failBridge->sent === ['POST', '/users/u/row-action', ['id' => 'api-password-reset']], 'send_password_link posts the built-in row action');
+$sent = $toolsByName['manage_users']['handler']($rowBridge('success'), ['action' => 'send_password_link', 'username' => 'u']);
+check(!($sent['isError'] ?? false) && str_contains($sent['content'][0]['text'], 'msg-success'), 'send_password_link passes a sent link through');
+
 // ChatGPT shows a result whose JSON has a top-level "content" key as {}
 // (openai/tunnel-client#91, found here by PR #40), so page records return their
 // body as "markdown". Every tool that returns one page passes it through.

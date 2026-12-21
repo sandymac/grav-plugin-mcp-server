@@ -86,7 +86,8 @@ final class AuthHeaderHint
         {$lead}If a connector completes sign-in and its key is created, but the client can't connect
         and the key shows *Last Used: Never*, the web server might be dropping the
         `Authorization` header. Apache running PHP as FastCGI/PHP-FPM does this by default.
-        Add these lines right after `RewriteEngine On` in the site's root `.htaccess`:
+        Grav 2.2.46 and newer add the fix to the root `.htaccess` on upgrade; on an older Grav,
+        or if the lines are missing, add them right after `RewriteEngine On`:
 
         ```
         RewriteCond %{HTTP:Authorization} .
