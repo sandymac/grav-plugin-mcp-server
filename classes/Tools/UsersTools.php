@@ -62,13 +62,13 @@ final class UsersTools
                 'descriptor' => [
                     'name' => 'manage_users',
                     'title' => 'Manage Users',
-                    'description' => 'Create, update, or delete a user account. "create" also needs password and email. "update" changes only the fields you send. Changing your OWN password or email needs current_password unless the account has no password yet (has_password false); a wrong one counts toward the sign-in lockout (429). When the Login plugin confirms email changes, your own new email is held as "email_pending" until the link mailed to it is used. "cancel_email_change" drops that pending change; "resend_email_change" mails the link again (your own account only). You cannot delete your own account. Unless you are super-admin, access may only grant permissions your own account holds (403 names the permission); on update, grants the account already has are left alone, and removing permissions is always allowed. get_permissions marks which ones you can grant. [Requires: api.users.write]',
+                    'description' => 'Create, update, or delete a user account. "create" needs email; password is optional, and an account created without one can\'t sign in until its owner chooses one (send them "send_password_link"). "update" changes only the fields you send. Changing your OWN password or email needs current_password unless the account has no password yet (has_password false); a wrong one counts toward the sign-in lockout (429). When the Login plugin confirms email changes, your own new email is held as "email_pending" until the link mailed to it is used. "cancel_email_change" drops that pending change; "resend_email_change" mails the link again (your own account only). "send_password_link" emails the account a link to choose a password: a password reset (valid 24 hours, the old password works until then) if it has one, otherwise an invitation (valid as long as an invitation). It also needs api.users.read and the Email plugin configured (404 otherwise), and shares the Login plugin\'s reset limit. You cannot delete your own account. Unless you are super-admin, access may only grant permissions your own account holds (403 names the permission); on update, grants the account already has are left alone, and removing permissions is always allowed. get_permissions marks which ones you can grant. [Requires: api.users.write]',
                     'inputSchema' => [
                         'type' => 'object',
                         'properties' => [
-                            'action' => ['type' => 'string', 'enum' => ['create', 'update', 'delete', 'cancel_email_change', 'resend_email_change']],
+                            'action' => ['type' => 'string', 'enum' => ['create', 'update', 'delete', 'cancel_email_change', 'resend_email_change', 'send_password_link']],
                             'username' => ['type' => 'string', 'description' => 'Username to create (alphanumeric, no spaces), update, or delete'],
-                            'password' => ['type' => 'string', 'description' => 'Password (required for "create", new password for "update")'],
+                            'password' => ['type' => 'string', 'description' => 'Password for "create" (optional), new password for "update"'],
                             'current_password' => ['type' => 'string', 'description' => 'Your current password, when an "update" changes your own password or email. Not needed when changing someone else\'s'],
                             'email' => ['type' => 'string', 'format' => 'email', 'description' => 'Email address (required for "create")'],
                             'fullname' => ['type' => 'string'],
@@ -113,7 +113,14 @@ final class UsersTools
                             $api->request('POST', '/users/' . self::username($args) . '/email-change/resend'),
                             transform: self::withMetaMessage(...)
                         ),
-                        default => ApiBridge::toolError('Invalid action. Must be one of: create, update, delete, cancel_email_change, resend_email_change'),
+                        'send_password_link' => self::rowActionResult($api->request(
+                            'POST',
+                            '/users/' . self::username($args) . '/row-action',
+                            [],
+                            // Either built-in id sends whichever email fits the account.
+                            ['id' => 'api-password-reset']
+                        )),
+                        default => ApiBridge::toolError('Invalid action. Must be one of: create, update, delete, cancel_email_change, resend_email_change, send_password_link'),
                     };
                 },
             ],
@@ -335,6 +342,17 @@ final class UsersTools
     }
 
     /** Keep the api's meta.message (e.g. "We sent a confirmation link to …") that fromResponse would drop. */
+    /** A row action answers 200 with {status: "error", message} when it can't run; that is a tool error. */
+    private static function rowActionResult(array $resp): array
+    {
+        $data = $resp['json']['data'] ?? null;
+        if ($resp['status'] < 400 && is_array($data) && ($data['status'] ?? null) === 'error') {
+            return ApiBridge::toolError((string) ($data['message'] ?? 'The action could not be completed.'));
+        }
+
+        return ApiBridge::fromResponse($resp);
+    }
+
     private static function withMetaMessage(mixed $data, mixed $json): mixed
     {
         if (is_array($data) && is_string($json['meta']['message'] ?? null)) {

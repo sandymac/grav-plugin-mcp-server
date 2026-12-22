@@ -73,7 +73,9 @@ $permissionPolicy = [
     // api.access. Advertised contract is the general (any-user) read.
     'get_users' => 'api.users.read',
     // update allows self-access with just api.access; the declaration
-    // advertises the general (any-user) write contract.
+    // advertises the general (any-user) write contract. send_password_link's
+    // row-action route enforces api.users.read plus the action's own
+    // `authorize: api.users.write`.
     'manage_users' => 'api.users.write',
     // requireApiKeyPermission(): own keys need only the authenticated account,
     // other users' keys need api.users.write. Advertise the general contract.
@@ -163,7 +165,6 @@ $skippedRoutes = [
     'GET /users/filters' => 'SPA plumbing (list UI)',
     'GET /users/columns' => 'SPA plumbing (list UI)',
     'GET /users/row-actions' => 'SPA plumbing (list UI)',
-    'POST /users/{username}/row-action' => 'SPA plumbing (list UI)',
     'GET /mcp/tools' => 'consumed by PluginTools, not a tool itself',
     'GET /admin-next/boot' => 'SPA plumbing (startup bundle of me, languages, sidebar, widgets, panels)',
     'GET /admin-next/dashboard' => 'SPA plumbing (batch of the dashboard screen endpoints, each reachable through its tool)',

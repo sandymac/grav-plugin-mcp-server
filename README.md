@@ -13,9 +13,9 @@ Works with **hosted connectors** (built-in OAuth 2.1 authorization server with d
 
 ## Requirements
 
-- Grav 2.1.5+ (what API plugin 1.1.37 requires)
+- Grav 2.1.5+ (what API plugin 1.1.42 requires)
 - PHP 8.3+ (Grav 2 core's own floor)
-- [API plugin](https://github.com/getgrav/grav-plugin-api) **1.1.37 or newer**, installed and enabled, with at least one API key:
+- [API plugin](https://github.com/getgrav/grav-plugin-api) **1.1.42 or newer**, installed and enabled, with at least one API key:
   `bin/plugin api keys:generate --user=admin --name="MCP"`
 
 Tools map 1:1 onto API plugin endpoints, so an older API plugin 404s on tools backed by
@@ -77,18 +77,18 @@ Every permission on the consent screen is a checkbox. Untick any to exclude it f
 
 #### Troubleshooting: sign-in works but the connector can't connect
 
-If the OAuth flow completes and a key is created, but the client fails to connect and the key shows `Last Used: Never` in Admin, the web server might be dropping the `Authorization` header before PHP sees it. Apache running PHP as FastCGI/PHP-FPM does this by default. The plugin's **Connecting Clients** tab in Admin opens this same advice by itself when it sees an OAuth key that has gone unused, or a server setup that might strip the header.
+If the OAuth flow completes and a key is created, but the client fails to connect and the key shows `Last Used: Never` in Admin, the web server might be dropping the `Authorization` header before PHP sees it. Apache running PHP as FastCGI/PHP-FPM does this by default. Grav 2.2.46 and newer fix it: the shipped `.htaccess` passes the header on, and upgrading to 2.2.46 adds the lines to an existing one ([getgrav/grav#4469](https://github.com/getgrav/grav/issues/4469)). On an older Grav, or a site whose `.htaccess` lacks the lines, add them by hand as below. The plugin's **Connecting Clients** tab in Admin opens this same advice by itself when it sees an OAuth key that has gone unused, or a server setup that might strip the header.
 
 To confirm, run the [curl check](#verify-with-curl) with a working key twice: once with `-H "Authorization: Bearer grav_…"` and once with `-H "X-API-Key: grav_…"`. If only the `X-API-Key` request succeeds, the header is being stripped.
 
-On Apache, add these lines immediately after `RewriteEngine On` in Grav's root `.htaccess`:
+On Apache, add these lines (the same ones Grav 2.2.46 ships) immediately after `RewriteEngine On` in Grav's root `.htaccess`:
 
 ```apache
 RewriteCond %{HTTP:Authorization} .
 RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 ```
 
-(or `CGIPassAuth On`, on Apache 2.4.13+ where the host allows it). Grav upgrades don't replace an existing root `.htaccess`, but re-copying it from a newer Grav release drops the lines, so re-add them if you do. nginx with PHP-FPM passes the header by default. Proposed for Grav's shipped `.htaccess` in [getgrav/grav#4469](https://github.com/getgrav/grav/issues/4469).
+(or `CGIPassAuth On`, on Apache 2.4.13+ where the host allows it). nginx with PHP-FPM passes the header by default.
 
 Static-key clients (Claude Code, `.mcp.json`) can send the key as `X-API-Key: grav_…` instead, which isn't affected. Hosted connectors always send `Authorization`, so they need the server fix.
 

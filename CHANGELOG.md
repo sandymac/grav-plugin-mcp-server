@@ -1,3 +1,13 @@
+# v1.15.0
+## 2026-12-21
+
+1. [](#new)
+    * `manage_users` has a `send_password_link` action that emails an account a link to choose a password: a password reset if it has one, an invitation if it doesn't (api plugin 1.1.42). It needs the Email plugin configured and shares the Login plugin's reset limit.
+    * `manage_users` "create" no longer needs a password (api 1.1.42). The account can't sign in until its owner chooses one, so create it without a password and send it `send_password_link`. The api floor rises to 1.1.42.
+1. [](#improved)
+    * The `Authorization` header troubleshooting in Admin and the README notes that Grav 2.2.46 fixes it in Grav's own `.htaccess` and adds the lines on upgrade ([getgrav/grav#4469](https://github.com/getgrav/grav/issues/4469)), so the manual fix is only for older Grav or a `.htaccess` without them.
+    * Checked against api plugin 1.1.43.
+
 # v1.14.1
 ## 2026-12-16
 
